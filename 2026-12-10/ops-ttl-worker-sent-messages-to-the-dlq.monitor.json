@@ -1,0 +1,14 @@
+{
+  "id": 353353195,
+  "name": "[ops-ttl] Worker sent messages to the DLQ",
+  "message": "{{#is_alert}}\nThe worker sent {{value}} message(s) to the dead-letter queue {{queuename.name}} in the last 24 hours (account {{aws_account.name}}, {{region.name}}).\n\nEach message has a status:\n- `DELETE_FAILED`: a delete failed. Each resource in the message has an `error_message`. An `AccessDenied` that names a service control policy points to SCP p-c757vtbx. One that names a permissions boundary usually means the boundary's `SSI_Nuke` value does not match the tag.\n- `UNSUPPORTED_RESOURCE_TYPE`: an `ENFORCE` policy for a type the worker cannot delete yet (AMI, EBS volume, EBS snapshot).\n- `UNSUPPORTED_MODE`: the message has a mode other than `DRY_RUN` or `ENFORCE`.\n\nTo see the messages, open that day's worker run (`ops-ttl-worker-...`, started at 04:00 UTC) and look at the steps that send to the DLQ. The run output has the counts by status.\n\nA resource that cannot be deleted fails again on every worker run, so this alert comes back every 2 days until the cause is fixed or the resource is excluded from the policy. To silence a known case, schedule a downtime for this account.\nOld DLQ messages expire on their own. This alert only counts messages the worker sends. Messages that SQS moves after 3 failed receives are not counted; the cleanup queue age monitor covers those.\n{{/is_alert}}\n{{#is_recovery}}\nNo new messages in {{queuename.name}} in the last 24 hours ({{aws_account.name}}, {{region.name}}).\n{{/is_recovery}}",
+  "type": "query alert",
+  "status": "OK",
+  "query": "sum(last_24h):default_zero(sum:aws.sqs.number_of_messages_sent{queuename:ops-ttl-cleanup-dlq*} by {aws_account,region,queuename}.as_count()) > 0",
+  "creator": "zetas_bobcats.0m@icloud.com",
+  "created_at": "2026-12-10T20:26:31Z",
+  "tags": [
+    "component:sqs",
+    "service:ops-ttl"
+  ]
+}
