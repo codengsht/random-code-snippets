@@ -1,0 +1,14 @@
+{
+  "id": 353353194,
+  "name": "[ops-ttl] EventBridge could not start a run",
+  "message": "{{#is_alert}}\nEventBridge rule {{rulename.name}} triggered but could not start its Step Functions target ({{value}} failed start(s) in the last 24 hours). Account {{aws_account.name}}, {{region.name}}.\n\nUsual causes:\n- The events role (`ops-ttl-events-...`) is missing `states:StartExecution` on the state machine, or its trust policy no longer matches the rule ARN. This is most likely right after the roles are replaced, for example by the move to the `/ops/` path.\n- The state machine was deleted or renamed and the target still points to the old ARN.\n\nCheck the targets with `aws events list-targets-by-rule --rule {{rulename.name}} --region {{region.name}}`, and CloudTrail for failed `StartExecution` calls around 04:00 UTC.\n\nThis alert clears by itself 24 hours after the last failure.\n{{/is_alert}}\n{{#is_recovery}}\nNo failed target starts for {{rulename.name}} in the last 24 hours ({{aws_account.name}}, {{region.name}}).\n{{/is_recovery}}",
+  "type": "query alert",
+  "status": "OK",
+  "query": "sum(last_24h):default_zero(sum:aws.events.failed_invocations{rulename:ops-ttl*} by {aws_account,region,rulename}.as_count()) > 0",
+  "creator": "zetas_bobcats.0m@icloud.com",
+  "created_at": "2026-12-10T20:26:31Z",
+  "tags": [
+    "component:eventbridge",
+    "service:ops-ttl"
+  ]
+}

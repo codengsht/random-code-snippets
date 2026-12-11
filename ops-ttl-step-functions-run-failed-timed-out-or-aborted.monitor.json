@@ -1,0 +1,14 @@
+{
+  "id": 353353192,
+  "name": "[ops-ttl] Step Functions run failed, timed out or aborted",
+  "message": "{{#is_alert}}\nA TTL cleanup run did not finish successfully in the last 24 hours: {{value}} run(s) failed, timed out or were aborted.\n\n- Account: {{aws_account.name}}\n- Region: {{region.name}}\n- State machine: {{statemachinearn.name}}\n\n**Find the run.** In the AWS console for this account, open Step Functions in {{region.name}}, pick the state machine (its name is the part after `statemachine:` above) and filter the executions by status. From the CLI, with `FAILED`, `TIMED_OUT` or `ABORTED`:\n`aws stepfunctions list-executions --state-machine-arn arn:aws:states:{{region.name}}:{{aws_account.name}}:stateMachine:<name> --status-filter FAILED --max-results 5`\n`aws stepfunctions describe-execution --execution-arn <execution-arn> --query '{status:status,error:error,cause:cause}'`\n\n**Common causes**\n- `InvalidPolicy`: a policy in the central table is malformed. The cause lists each rule_id and what is wrong with it.\n- `TagResourceFailed`: some matched resources could not be tagged `SSI_Nuke=true`, so they were not queued. An `AccessDenied` here usually means the permissions boundary does not allow `lambda:TagResource` or `ec2:CreateTags`.\n- `AccessDenied` on the policy table scan: check the policy reader role's trust policy and this role's `sts:AssumeRole` permission.\n- `States.QueryEvaluationError`: a type error, timeout or memory limit in an expression. Look at the failing state's input first.\n- A worker run with a very large backlog can fail at the 25,000-event execution history limit. The rest drains on the next run.\n- Aborted: someone or something stopped the run, for example during a test or a deploy.\n- Timed out: the run reached its time limit.\n\nThis alert clears by itself 24 hours after the last bad run.\n{{/is_alert}}\n{{#is_recovery}}\nNo failed, timed-out or aborted runs of {{statemachinearn.name}} in the last 24 hours ({{aws_account.name}}, {{region.name}}).\n{{/is_recovery}}",
+  "type": "query alert",
+  "status": "OK",
+  "query": "sum(last_24h):default_zero(sum:aws.states.executions_failed{statemachinearn:*ops-ttl-*} by {aws_account,region,statemachinearn}.as_count()) + default_zero(sum:aws.states.executions_timed_out{statemachinearn:*ops-ttl-*} by {aws_account,region,statemachinearn}.as_count()) + default_zero(sum:aws.states.executions_aborted{statemachinearn:*ops-ttl-*} by {aws_account,region,statemachinearn}.as_count()) > 0",
+  "creator": "zetas_bobcats.0m@icloud.com",
+  "created_at": "2026-12-10T20:26:30Z",
+  "tags": [
+    "component:step-functions",
+    "service:ops-ttl"
+  ]
+}

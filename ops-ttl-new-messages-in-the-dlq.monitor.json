@@ -1,0 +1,14 @@
+{
+  "id": 353353195,
+  "name": "[ops-ttl] New messages in the DLQ",
+  "message": "{{#is_alert}}\nThe dead-letter queue {{queuename.name}} grew by {{value}} message(s) compared with an hour earlier (account {{aws_account.name}}, {{region.name}}).\n\nMessages reach the DLQ in two ways:\n- **The worker sends them**, with a status:\n  - `DELETE_FAILED`: a delete failed. Each resource in the message has an `error_message`. An `AccessDenied` that names a service control policy points to SCP p-c757vtbx. One that names a permissions boundary usually means the boundary's `SSI_Nuke` value does not match the tag.\n  - `UNSUPPORTED_RESOURCE_TYPE`: an `ENFORCE` policy for a type the worker cannot delete yet (AMI, EBS volume, EBS snapshot).\n  - `UNSUPPORTED_MODE`: the message has a mode other than `DRY_RUN` or `ENFORCE`.\n- **SQS moves them** from the cleanup queue after the worker picked them up 3 times without finishing (status `ERROR` in the worker run).\n\nTo see what happened, open the latest worker run (`ops-ttl-worker-...`, started at 04:00 UTC). Its output has the counts by status, and its history shows each message.\n\nOld messages don't affect this alert: they are in both numbers it compares, and they expire on their own.\nA resource that cannot be deleted fails again on every worker run, so this alert comes back every 2 days until the cause is fixed or the resource is excluded from the policy. To silence a known case, schedule a downtime for this account.\n\nKnown false alarm: viewing DLQ messages in the SQS console hides them for 5 minutes. An hour later this alert sees them come back and fires once.\n{{/is_alert}}\n{{#is_recovery}}\n{{queuename.name}} ({{aws_account.name}}, {{region.name}}) has not grown in the last hour.\n{{/is_recovery}}",
+  "type": "query alert",
+  "status": "OK",
+  "query": "change(max(last_1h),1h_ago):default_zero(max:aws.sqs.approximate_number_of_messages_visible{queuename:ops-ttl-cleanup-dlq*} by {aws_account,region,queuename}) > 0",
+  "creator": "zetas_bobcats.0m@icloud.com",
+  "created_at": "2026-12-10T20:26:31Z",
+  "tags": [
+    "component:sqs",
+    "service:ops-ttl"
+  ]
+}

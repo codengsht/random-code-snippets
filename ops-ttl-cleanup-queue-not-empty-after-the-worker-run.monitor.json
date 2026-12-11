@@ -1,0 +1,14 @@
+{
+  "id": 353427864,
+  "name": "[ops-ttl] Cleanup queue not empty after the worker run",
+  "message": "{{#is_alert}}\nThe cleanup queue {{queuename.name}} still had messages after the worker run (account {{aws_account.name}}, {{region.name}}). At least {{value}} message(s) were waiting the whole time between 05:30 and 06:00 UTC.\n\nThe worker starts at 04:00 UTC on even days and normally empties this queue within minutes. Likely causes:\n- The worker did not run. Check \"[ops-ttl] No Step Functions run started in 80 hours\" and \"[ops-ttl] EventBridge could not start a run\".\n- The worker run failed partway. Check \"[ops-ttl] Step Functions run failed, timed out or aborted\". A very large backlog can reach the 25,000-event execution history limit; the rest drains on the next run.\n- The worker keeps failing on a message (status `ERROR` in the run output) and leaves it in the queue. After 3 pickups SQS moves it to the DLQ, and \"[ops-ttl] New messages in the DLQ\" fires.\n- In dev: someone ran discovery by hand after 04:00, so its messages wait for the next worker run.\n\nThe dashboard's \"Oldest message in the cleanup queue\" graph shows how long the messages have waited.\n\nThis check runs once, at 06:00 UTC on worker days, and alerts again on each worker day the queue is not empty.\n{{/is_alert}}\n{{#is_recovery}}\n{{queuename.name}} ({{aws_account.name}}, {{region.name}}) was empty after the latest worker run.\n{{/is_recovery}}",
+  "type": "query alert",
+  "status": "No Data",
+  "query": "min(last_30m):min:aws.sqs.approximate_number_of_messages_visible{queuename:ops-ttl-lambda-cleanup*} by {aws_account,region,queuename} > 0",
+  "creator": "zetas_bobcats.0m@icloud.com",
+  "created_at": "2026-12-11T00:17:13Z",
+  "tags": [
+    "component:sqs",
+    "service:ops-ttl"
+  ]
+}

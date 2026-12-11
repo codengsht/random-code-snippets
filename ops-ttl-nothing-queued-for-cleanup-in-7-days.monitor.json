@@ -1,0 +1,14 @@
+{
+  "id": 353427866,
+  "name": "[ops-ttl] Nothing queued for cleanup in 7 days",
+  "message": "{{#is_alert}}\nWarning: discovery sent no messages to any TTL cleanup queue, in any account or region, in the last 7 days.\n\nThat can be normal if nothing anywhere is old enough to clean up. More often it means cleanup stopped quietly:\n- A policy edit made every run skip. Discovery runs then end with `skipped: OUT_OF_SCOPE`, `NO_ACTIVE_POLICIES` or `ACCOUNT_EXCLUDED` and still count as succeeded, so no other alert fires. Check `mode`, `scope.environments` and `exclude` in the policy table.\n- The policies' conditions stopped matching, for example after a tag was renamed.\n- Discovery runs are failing or not starting. The other ops-ttl monitors would also fire.\n\nOpen a recent discovery run (`ops-ttl-discovery-...`, odd days at 04:00 UTC) and read its output: `skipped`, `policies_evaluated` and `messages_sent`.\n\nThis monitor looks at all accounts together, so one account that still queues messages (including a branch stack in the PCE dev account) keeps it quiet.\n{{/is_alert}}\n{{#is_recovery}}\nDiscovery queued messages for cleanup again.\n{{/is_recovery}}",
+  "type": "query alert",
+  "status": "Alert",
+  "query": "sum(last_1w):default_zero(sum:aws.sqs.number_of_messages_sent{queuename:ops-ttl-lambda-cleanup*}.as_count()) < 1",
+  "creator": "zetas_bobcats.0m@icloud.com",
+  "created_at": "2026-12-11T00:17:13Z",
+  "tags": [
+    "component:sqs",
+    "service:ops-ttl"
+  ]
+}

@@ -1,0 +1,874 @@
+{
+  "dashboard_id": "tyg-ctj-hr7",
+  "url": "https://app.datadoghq.com/dashboard/tyg-ctj-hr7",
+  "revision_id": "eyJ2IjoxLCJtb2RpZmllZF9hdCI6IjIwMjYtMTItMTFUMDA6MjA6MTAuNjM1OTU5KzAwOjAwIn0",
+  "title": "Ops TTL cleanup",
+  "description": "TTL cleanup stacks (resources named ops-ttl-*): discovery and worker Step Functions, the SQS cleanup queue and DLQ, and the EventBridge schedules. Built from AWS integration (CloudWatch) metrics, which arrive 10-20 minutes late. Monitors are tagged service:ops-ttl.",
+  "default_timeframe": {
+    "type": "live",
+    "unit": "week",
+    "value": 1
+  },
+  "tags": [
+    "ai:created_with_ai"
+  ],
+  "widgets": [
+    {
+      "id": 3143835526970947,
+      "definition": {
+        "layout_type": "ordered",
+        "show_title": true,
+        "title": "Overview",
+        "type": "group",
+        "widgets": [
+          {
+            "definition": {
+              "background_color": "white",
+              "content": "**TTL cleanup** stacks (resources named `ops-ttl-*`), from AWS integration metrics, which arrive 10-20 minutes late.\n\n**Schedule (UTC):** discovery on odd days 1-29 at 04:00, worker on even days 2-30 at 04:00.\n\nNumbers cover the selected time (default: last week). DLQ widgets count new messages only. Use the `aws_account` and `region` filters at the top.",
+              "font_size": "14",
+              "has_padding": true,
+              "show_tick": false,
+              "text_align": "left",
+              "tick_edge": "left",
+              "tick_pos": "50%",
+              "type": "note",
+              "vertical_align": "top"
+            },
+            "id": 7156598392778580,
+            "layout": {
+              "height": 3,
+              "width": 4,
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "aggregator": "sum",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "palette": "white_on_red",
+                      "value": 0
+                    },
+                    {
+                      "comparator": "<=",
+                      "palette": "white_on_green",
+                      "value": 0
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(a) + default_zero(b) + default_zero(c)"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:aws.states.executions_failed{$aws_account,$region,statemachinearn:*ops-ttl-*}.as_count()"
+                    },
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:aws.states.executions_timed_out{$aws_account,$region,statemachinearn:*ops-ttl-*}.as_count()"
+                    },
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "c",
+                      "query": "sum:aws.states.executions_aborted{$aws_account,$region,statemachinearn:*ops-ttl-*}.as_count()"
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Unsuccessful runs",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "query_value"
+            },
+            "id": 5449756147105777,
+            "layout": {
+              "height": 3,
+              "width": 2,
+              "x": 4,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "aggregator": "sum",
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q)"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.states.executions_started{$aws_account,$region,statemachinearn:*ops-ttl-*}.as_count()"
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Runs started",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "query_value"
+            },
+            "id": 5955849036546793,
+            "layout": {
+              "height": 3,
+              "width": 2,
+              "x": 6,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "aggregator": "sum",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "palette": "white_on_red",
+                      "value": 0
+                    },
+                    {
+                      "comparator": "<=",
+                      "palette": "white_on_green",
+                      "value": 0
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q)"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.sqs.number_of_messages_sent{$aws_account,$region,queuename:ops-ttl-cleanup-dlq*}.as_count()"
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Sent to DLQ by worker",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "query_value"
+            },
+            "id": 8114554218476893,
+            "layout": {
+              "height": 3,
+              "width": 2,
+              "x": 8,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "aggregator": "sum",
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q)"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.sqs.number_of_messages_sent{$aws_account,$region,queuename:ops-ttl-lambda-cleanup*}.as_count()"
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Queued by discovery",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "query_value"
+            },
+            "id": 1652149055060701,
+            "layout": {
+              "height": 3,
+              "width": 2,
+              "x": 10,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "color_preference": "text",
+              "display_format": "countsAndList",
+              "hide_zero_counts": true,
+              "query": "tag:\"service:ops-ttl\"",
+              "show_last_triggered": true,
+              "show_priority": false,
+              "sort": "status,asc",
+              "summary_type": "monitors",
+              "title": "TTL monitors",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "manage_status"
+            },
+            "id": 3255744209752163,
+            "layout": {
+              "height": 4,
+              "width": 6,
+              "x": 0,
+              "y": 3
+            }
+          },
+          {
+            "definition": {
+              "requests": [
+                {
+                  "formulas": [
+                    {
+                      "formula": "default_zero(a) + default_zero(b) + default_zero(c)",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:aws.states.executions_failed{$aws_account,$region,statemachinearn:*ops-ttl-*} by {aws_account,region,statemachinearn}.as_count()"
+                    },
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:aws.states.executions_timed_out{$aws_account,$region,statemachinearn:*ops-ttl-*} by {aws_account,region,statemachinearn}.as_count()"
+                    },
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "c",
+                      "query": "sum:aws.states.executions_aborted{$aws_account,$region,statemachinearn:*ops-ttl-*} by {aws_account,region,statemachinearn}.as_count()"
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Unsuccessful runs by account and state machine",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "toplist"
+            },
+            "id": 3116048193815861,
+            "layout": {
+              "height": 4,
+              "width": 6,
+              "x": 6,
+              "y": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "width": 12,
+        "height": 8
+      }
+    },
+    {
+      "id": 5200388347252608,
+      "definition": {
+        "layout_type": "ordered",
+        "show_title": true,
+        "title": "Step Functions runs",
+        "type": "group",
+        "widgets": [
+          {
+            "definition": {
+              "legend_columns": [
+                "sum"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "alias": "succeeded",
+                      "formula": "q"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.states.executions_succeeded{$aws_account,$region,statemachinearn:*ops-ttl-*}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "cool"
+                  }
+                },
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "alias": "failed",
+                      "formula": "q"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.states.executions_failed{$aws_account,$region,statemachinearn:*ops-ttl-*}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "warm"
+                  }
+                },
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "alias": "aborted",
+                      "formula": "q"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.states.executions_aborted{$aws_account,$region,statemachinearn:*ops-ttl-*}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "orange"
+                  }
+                },
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "alias": "timed out",
+                      "formula": "q"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.states.executions_timed_out{$aws_account,$region,statemachinearn:*ops-ttl-*}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "purple"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "Runs per day, by result",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 1873886068162884,
+            "layout": {
+              "height": 3,
+              "width": 4,
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "legend_columns": [
+                "sum"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "default_zero(a) + default_zero(b) + default_zero(c)"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:aws.states.executions_failed{$aws_account,$region,statemachinearn:*ops-ttl-*} by {statemachinearn}.as_count().rollup(sum, 86400)"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:aws.states.executions_timed_out{$aws_account,$region,statemachinearn:*ops-ttl-*} by {statemachinearn}.as_count().rollup(sum, 86400)"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "c",
+                      "query": "sum:aws.states.executions_aborted{$aws_account,$region,statemachinearn:*ops-ttl-*} by {statemachinearn}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "warm"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "Unsuccessful runs per day, by state machine",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 404827223702970,
+            "layout": {
+              "height": 3,
+              "width": 4,
+              "x": 4,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "legend_columns": [
+                "max"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "q / 60000"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "max:aws.states.execution_time.maximum{$aws_account,$region,statemachinearn:*ops-ttl-*} by {statemachinearn}.rollup(max, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "cool"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "Longest run per day (minutes), by state machine",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 4005404365949091,
+            "layout": {
+              "height": 3,
+              "width": 4,
+              "x": 8,
+              "y": 0
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 8,
+        "width": 12,
+        "height": 4
+      }
+    },
+    {
+      "id": 430378512903590,
+      "definition": {
+        "layout_type": "ordered",
+        "show_title": true,
+        "title": "Queues (SQS)",
+        "type": "group",
+        "widgets": [
+          {
+            "definition": {
+              "legend_columns": [
+                "sum"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "alias": "sent by discovery",
+                      "formula": "q"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.sqs.number_of_messages_sent{$aws_account,$region,queuename:ops-ttl-lambda-cleanup*}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "cool"
+                  }
+                },
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "alias": "deleted by the worker",
+                      "formula": "q"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.sqs.number_of_messages_deleted{$aws_account,$region,queuename:ops-ttl-lambda-cleanup*}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "purple"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "Cleanup queue: sent by discovery and deleted by the worker, per day",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 2236619907808462,
+            "layout": {
+              "height": 3,
+              "width": 6,
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "legend_columns": [
+                "max"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "line",
+                  "formulas": [
+                    {
+                      "alias": "messages waiting",
+                      "formula": "default_zero(q)"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.sqs.approximate_number_of_messages_visible{$aws_account,$region,queuename:ops-ttl-lambda-cleanup*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "cool"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "Messages waiting in the cleanup queue",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 6568939343114019,
+            "layout": {
+              "height": 3,
+              "width": 6,
+              "x": 6,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "legend_columns": [
+                "max"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "line",
+                  "formulas": [
+                    {
+                      "alias": "oldest message (hours)",
+                      "formula": "q / 3600"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "max:aws.sqs.approximate_age_of_oldest_message{$aws_account,$region,queuename:ops-ttl-lambda-cleanup*}"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "cool"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "Oldest message in the cleanup queue (hours)",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 5614912005336127,
+            "layout": {
+              "height": 3,
+              "width": 4,
+              "x": 0,
+              "y": 3
+            }
+          },
+          {
+            "definition": {
+              "legend_columns": [
+                "sum"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "clamp_min(default_zero(q) - default_zero(timeshift(q, -3600)), 0)"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.sqs.approximate_number_of_messages_visible{$aws_account,$region,queuename:ops-ttl-cleanup-dlq*} by {aws_account,region}.rollup(max, 3600)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "warm"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "New DLQ messages per hour (sent or moved)",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 4750326100822698,
+            "layout": {
+              "height": 3,
+              "width": 4,
+              "x": 4,
+              "y": 3
+            }
+          },
+          {
+            "definition": {
+              "requests": [
+                {
+                  "formulas": [
+                    {
+                      "formula": "q",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.sqs.number_of_messages_sent{$aws_account,$region,queuename:ops-ttl-cleanup-dlq*} by {aws_account,region}.as_count()"
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Sent to the DLQ by the worker, by account",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "toplist"
+            },
+            "id": 751597028714046,
+            "layout": {
+              "height": 3,
+              "width": 4,
+              "x": 8,
+              "y": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 12,
+        "width": 12,
+        "height": 7
+      }
+    },
+    {
+      "id": 6397543005507197,
+      "definition": {
+        "layout_type": "ordered",
+        "show_title": true,
+        "title": "Schedules (EventBridge)",
+        "type": "group",
+        "widgets": [
+          {
+            "definition": {
+              "legend_columns": [
+                "sum"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "q"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.events.invocations{$aws_account,$region,rulename:ops-ttl*} by {rulename}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "cool"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "Target starts per day, by rule",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 7695347084105406,
+            "layout": {
+              "height": 3,
+              "width": 6,
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "definition": {
+              "legend_columns": [
+                "sum"
+              ],
+              "legend_layout": "horizontal",
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "q"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q",
+                      "query": "sum:aws.events.failed_invocations{$aws_account,$region,rulename:ops-ttl*} by {rulename}.as_count().rollup(sum, 86400)"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "warm"
+                  }
+                }
+              ],
+              "show_legend": true,
+              "title": "Failed target starts per day, by rule",
+              "title_align": "left",
+              "title_size": "16",
+              "type": "timeseries"
+            },
+            "id": 8232894480456670,
+            "layout": {
+              "height": 3,
+              "width": 6,
+              "x": 6,
+              "y": 0
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 19,
+        "width": 12,
+        "height": 4
+      }
+    }
+  ],
+  "template_variables": [
+    {
+      "name": "aws_account",
+      "prefix": "aws_account",
+      "defaults": [
+        "*"
+      ]
+    },
+    {
+      "name": "region",
+      "prefix": "region",
+      "defaults": [
+        "*"
+      ]
+    }
+  ]
+}

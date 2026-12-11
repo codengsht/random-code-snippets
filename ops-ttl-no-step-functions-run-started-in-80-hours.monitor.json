@@ -1,0 +1,14 @@
+{
+  "id": 353353193,
+  "name": "[ops-ttl] No Step Functions run started in 80 hours",
+  "message": "{{#is_alert}}\nNo run of {{statemachinearn.name}} has started in the last 80 hours (account {{aws_account.name}}, {{region.name}}).\n\nEach TTL state machine starts every 2 days at 04:00 UTC. The longest normal gap is 72 hours, at the end of 31-day months. This alert fires 80 hours after the last run that started, which is about 32 hours after the first missed run.\n\nCheck:\n- Which EventBridge rule targets it: `aws events list-rule-names-by-target --target-arn arn:aws:states:{{region.name}}:{{aws_account.name}}:stateMachine:<name> --region {{region.name}}`. Then check that the rule is enabled: `aws events describe-rule --name <rule> --region {{region.name}}`.\n- \"[ops-ttl] EventBridge could not start a run\". It fires when the rule triggers but the start fails.\n- Whether the stack was removed or renamed on purpose, for example a branch stack. Then this alert is expected once; resolve it on the monitor page.\n\nDatadog only notices a missing state machine that it has seen run before. A new stack that never runs is not caught.\n{{/is_alert}}\n{{#is_recovery}}\n{{statemachinearn.name}} ({{aws_account.name}}, {{region.name}}) started a run again.\n{{/is_recovery}}",
+  "type": "query alert",
+  "status": "OK",
+  "query": "sum(last_80h):default_zero(sum:aws.states.executions_started{statemachinearn:*ops-ttl-*} by {aws_account,region,statemachinearn}.as_count()) < 1",
+  "creator": "zetas_bobcats.0m@icloud.com",
+  "created_at": "2026-12-10T20:26:31Z",
+  "tags": [
+    "component:step-functions",
+    "service:ops-ttl"
+  ]
+}
