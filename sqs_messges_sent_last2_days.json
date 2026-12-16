@@ -1,0 +1,96 @@
+{
+    "title": "Cleanup queue: new messages per discovery run",
+    "type": "query_table",
+    "requests": [
+        {
+            "request_type": "table",
+            "queries": [
+                {
+                    "name": "a",
+                    "data_source": "metrics",
+                    "metric_name": "aws.sqs.number_of_messages_sent",
+                    "filter": "$aws_account,$region,queuename:ops-ttl-lambda-cleanup*"
+                }
+            ],
+            "rows": {
+                "group_by": [
+                    {
+                        "name": "groupBy1",
+                        "group_keys": [
+                            {
+                                "query": "a",
+                                "group_key": "aws_account"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "groupBy2",
+                        "group_keys": [
+                            {
+                                "query": "a",
+                                "group_key": "region"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "groupBy3",
+                        "group_keys": [
+                            {
+                                "query": "a",
+                                "group_key": "queuename"
+                            }
+                        ]
+                    }
+                ],
+                "sort": {
+                    "limit": 100,
+                    "columns": [
+                        {
+                            "column": "column1",
+                            "order": "desc"
+                        }
+                    ]
+                }
+            },
+            "columns": [
+                {
+                    "name": "column1",
+                    "type": "compute",
+                    "compute": {
+                        "query": "a",
+                        "aggregation": "sum",
+                        "modifiers": [
+                            {
+                                "name": "as_count"
+                            }
+                        ]
+                    },
+                    "format": {
+                        "mode": "number"
+                    },
+                    "alias": "Latest run (last 2 days)"
+                },
+                {
+                    "name": "column2",
+                    "type": "formula",
+                    "formula": "timeshift(column1, -172800)",
+                    "format": {
+                        "mode": "number"
+                    },
+                    "alias": "Previous run (2-4 days ago)"
+                },
+                {
+                    "name": "column3",
+                    "type": "formula",
+                    "formula": "column1 - timeshift(column1, -172800)",
+                    "format": {
+                        "mode": "number"
+                    },
+                    "alias": "Change"
+                }
+            ]
+        }
+    ],
+    "has_search_bar": "auto",
+    "description": "Messages discovery sent to each cleanup queue (each message holds up to 25 resources). This widget always shows the last 2 days, so the dashboard time picker does not change it; the account and region filters still apply. Latest run = last 2 days, Previous run = 2-4 days ago, Change = Latest minus Previous."
+}
