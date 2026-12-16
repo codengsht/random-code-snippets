@@ -1,0 +1,125 @@
+{
+    "title": "Step Functions run time: last run, run before and 30-day average",
+    "type": "query_table",
+    "requests": [
+        {
+            "request_type": "table",
+            "queries": [
+                {
+                    "name": "a",
+                    "data_source": "metrics",
+                    "metric_name": "aws.states.execution_time",
+                    "filter": "$aws_account AND $region AND statemachinearn:*ops-ttl-*"
+                }
+            ],
+            "rows": {
+                "group_by": [
+                    {
+                        "name": "groupBy1",
+                        "group_keys": [
+                            {
+                                "query": "a",
+                                "group_key": "aws_account"
+                            },
+                            {
+                                "query": "b",
+                                "group_key": "aws_account"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "groupBy2",
+                        "group_keys": [
+                            {
+                                "query": "a",
+                                "group_key": "region"
+                            },
+                            {
+                                "query": "b",
+                                "group_key": "region"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "groupBy3",
+                        "group_keys": [
+                            {
+                                "query": "a",
+                                "group_key": "statemachinearn"
+                            },
+                            {
+                                "query": "b",
+                                "group_key": "statemachinearn"
+                            }
+                        ]
+                    }
+                ],
+                "sort": {
+                    "limit": 100,
+                    "columns": [
+                        {
+                            "column": "column1",
+                            "order": "desc"
+                        }
+                    ]
+                }
+            },
+            "columns": [
+                {
+                    "name": "column1",
+                    "type": "compute",
+                    "compute": {
+                        "query": "a",
+                        "aggregation": "avg",
+                        "scalar_aggregation": "last"
+                    },
+                    "format": {
+                        "mode": "number",
+                        "number_format": {
+                            "unit": {
+                                "type": "canonical_unit",
+                                "unit_name": "millisecond"
+                            }
+                        }
+                    },
+                    "alias": "Last run"
+                },
+                {
+                    "name": "column2",
+                    "type": "compute",
+                    "compute": {
+                        "query": "a",
+                        "aggregation": "avg"
+                    },
+                    "format": {
+                        "mode": "number",
+                        "number_format": {
+                            "unit": {
+                                "type": "canonical_unit",
+                                "unit_name": "millisecond"
+                            }
+                        }
+                    },
+                    "alias": "Average (last 30 days)"
+                },
+                {
+                    "name": "column3",
+                    "type": "formula",
+                    "formula": "timeshift(column1, -172800)",
+                    "format": {
+                        "mode": "number",
+                        "number_format": {
+                            "unit": {
+                                "type": "canonical_unit",
+                                "unit_name": "millisecond"
+                            }
+                        }
+                    },
+                    "alias": "Run before"
+                }
+            ]
+        }
+    ],
+    "has_search_bar": "auto",
+    "description": "How long each TTL state machine's runs took, from start to finish, including runs that failed. This widget always uses the last 30 days, so the dashboard time picker does not change it; the account and region filters still apply. Last run = the most recent run. Run before = the latest run that finished at least 2 days ago, which is normally the run before. Average = all runs in the last 30 days."
+}
